@@ -1452,7 +1452,7 @@ function renderQuests() {
 function claimQuest(qid, reward) { if (state.questClaimed[qid]) return; state.questClaimed[qid] = true; state.balance += reward; state.totalEarned += reward; sfxWin(); saveState(); renderQuests(); showToast('📜 Контракт выполнен: +' + reward + ' V!'); }
 function spinWheel() {
   if (Date.now() - state.lastWheel < 43200000) { showToast('⏳ Колесо доступно раз в 12 часов!'); return; }
-  state.lastWheel = Date.now(); const prizes =; const icons = ['🦙', '💎', '👑', '🚌', '⚡']; let step = 0;
+state.lastWheel = Date.now(); const prizes = new Array(100, 250, 500, 1000, 2500); const icons = ['🦙', '💎', '👑', '🚌', '⚡']; let step = 0;
   const iv = setInterval(function() {
     document.getElementById('wheelDisplay').textContent = icons.at(step % icons.length); sfxTick(); step++;
     if (step > 18) { clearInterval(iv); const win = prizes.at(Math.floor(Math.random() * prizes.length)); state.balance += win; state.totalEarned += win; sfxWin(); if (win >= 1000) launchConfetti(); saveState(); document.getElementById('wheelDisplay').textContent = '🎉 +' + win + ' V'; showToast('🎡 Выигрыш: +' + win + ' V!'); }
