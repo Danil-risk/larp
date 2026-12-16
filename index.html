@@ -534,10 +534,13 @@ crashMult: 1.0,
 crashTimer: null
 };// ================= API И СИНХРОНИЗАЦИЯ =================
 async function api(action, payload = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
   try {
     const res = await fetch(`${API_URL}/api`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         action,
         uid: tgUser.id,
@@ -546,11 +549,21 @@ async function api(action, payload = {}) {
         ...payload
       })
     });
-    return await res.json();
+    clearTimeout(timer);
+    const data = await res.json();
+    if (data.ok && data.user) localStorage.setItem('fn_save_' + tgUser.id, JSON.stringify(data.user));
+    return data;
   } catch (e) {
-    return { ok: false, error: 'Ошибка сети' };
+    clearTimeout(timer);
+    const saved = localStorage.getItem('fn_save_' + tgUser.id);
+    if (action === 'init' && saved) {
+      return { ok: true, user: JSON.parse(saved), isAdmin: Number(tgUser.id) === ADMIN_ID };
+    }
+    if (state.user) localStorage.setItem('fn_save_' + tgUser.id, JSON.stringify(state.user));
+    return { ok: false, error: 'Сервер недоступен' };
   }
 }
+
 
 async function initApp() {
   const res = await api('init');
