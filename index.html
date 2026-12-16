@@ -1566,54 +1566,116 @@ else window.open(res.url);
 }
 // Просмотр чужого профиля + Сравнение со мной
 async function viewUserProfile(targetId) {
-if (!targetId) return;
-const res = await api('get_profile', { targetId });
-if (!res.ok) return alert(res.error);
-const p = res.profile;
-const myVal = (state.user.inv || []).reduce((s, i) => s + i.price, 0);
-openUniModal(<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"> <div class="fn-font" style="color:var(--cyan);">ПРОФИЛЬ ИГРОКА</div> <button onclick="closeModal('uniModal')" style="background:none; border:none; color:#fff; font-size:20px;">✕</button> </div> <div class="card"> <div class="fn-font ${p.vip ? 'vip-name' : ''}" style="font-size:16px;">${p.clanTag ?[${p.clanTag}] : ''}${p.name} ${p.vip ? '👑' : ''}</div> <div style="font-size:11px; color:var(--muted);">Ур. ${p.level} • Открыто кейсов: ${p.openedCount} • Альбом: ${p.albumCount}</div> <div style="font-size:12px; color:var(--yellow); margin-top:4px;">Стоимость шкафчика: <b>${p.invValue.toLocaleString()} V</b></div> <div style="margin-top:8px; padding:6px; background:rgba(0,0,0,0.3); border-radius:8px; font-size:11px;"> ⚔️ <b>Сравнение с тобой:</b> ${myVal >= p.invValue ?Твой шкафчик дороже на ${(myVal - p.invValue).toLocaleString()} V 🔥:Его шкафчик дороже на ${(p.invValue - myVal).toLocaleString()} V} </div> </div> <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">ВИТРИНА ЛУЧШИХ СКИНОВ:</div> <div class="grid-3"> ${(p.showcaseItems || []).map(it => ${it.icon}${it.name}).join('') || '<div style="font-size:11px; color:var(--muted);">Витрина пуста</div>'} </div> );
+  if (!targetId) return;
+  const res = await api('get_profile', { targetId });
+  if (!res.ok) return alert(res.error);
+  const p = res.profile;
+  const myVal = (state.user.inv || []).reduce((s, i) => s + i.price, 0);
+
+  openUniModal(`
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div class="fn-font" style="color:var(--cyan);">ПРОФИЛЬ ИГРОКА</div>
+      <button onclick="closeModal('uniModal')" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
+    </div>
+    <div class="card">
+      <div class="fn-font ${p.vip ? 'vip-name' : ''}" style="font-size:16px;">${p.clanTag ? `[${p.clanTag}] ` : ''}${p.name} ${p.vip ? '👑' : ''}</div>
+      <div style="font-size:11px; color:var(--muted);">Ур. ${p.level} • Открыто кейсов: ${p.openedCount} • Альбом: ${p.albumCount}</div>
+      <div style="font-size:12px; color:var(--yellow); margin-top:4px;">Стоимость шкафчика: <b>${p.invValue.toLocaleString()} V</b></div>
+      <div style="margin-top:8px; padding:6px; background:rgba(0,0,0,0.3); border-radius:8px; font-size:11px;">
+        ⚔️ <b>Сравнение с тобой:</b> ${myVal >= p.invValue ? `Твой шкафчик дороже на ${(myVal - p.invValue).toLocaleString()} V 🔥` : `Его шкафчик дороже на ${(p.invValue - myVal).toLocaleString()} V`}
+      </div>
+    </div>
+    <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">ВИТРИНА ЛУЧШИХ СКИНОВ:</div>
+    <div class="grid-3">
+      ${(p.showcaseItems || []).map(it => `<div class="card rar-${it.rarity}" style="margin:0; padding:6px; text-align:center;"><div style="font-size:24px;">${it.icon}</div><div style="font-size:10px;">${it.name}</div></div>`).join('') || '<div style="font-size:11px; color:var(--muted);">Витрина пуста</div>'}
+    </div>
+  `);
 }
+
 // Секретная Админ-панель (видна только ID 6205055063)
 async function openAdminModal() {
-if (!state.isAdmin) return;
-const stRes = await api('admin_stats');
-const stats = stRes.stats || { totalStars: 0, usersCount: 0 };
-openUniModal(<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"> <div class="fn-font" style="color:var(--red);">👑 АДМИН-ПАНЕЛЬ (ID: ${ADMIN_ID})</div> <button onclick="closeModal('uniModal')" style="background:none; border:none; color:#fff; font-size:20px;">✕</button> </div> <div class="card" style="display:grid; grid-template-columns:1fr 1fr; text-align:center;"> <div><div style="font-size:10px; color:var(--muted);">ВСЕГО ИГРОКОВ</div><div class="fn-font" style="font-size:18px; color:var(--cyan);">${stats.usersCount}</div></div> <div><div style="font-size:10px; color:var(--muted);">ЗАРАБОТАНО STARS</div><div class="fn-font" style="font-size:18px; color:var(--yellow);">${stats.totalStars} ⭐</div></div> </div> <div class="card"> <div class="fn-font" style="font-size:12px; margin-bottom:6px;">🎟 СОЗДАТЬ ПРОМОКОД</div> <input id="admPromoCode" class="input-fn" placeholder="Код (например: FORTNITE)" style="margin-bottom:6px;"> <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;"> <input id="admPromoVal" class="input-fn" type="number" placeholder="Награда V-Bucks"> <input id="admPromoLim" class="input-fn" type="number" placeholder="Кол-во активаций"> </div> <button class="btn-fn" style="width:100%;" onclick="adminCreatePromo()">СОЗДАТЬ ПРОМОКОД</button> </div> <div class="card"> <div class="fn-font" style="font-size:12px; margin-bottom:6px;">💰 ВЫДАТЬ V-BUCKS / VIP ИГРОКУ</div> <input id="admTargetId" class="input-fn" type="number" placeholder="Telegram ID игрока" style="margin-bottom:6px;"> <input id="admVbAmount" class="input-fn" type="number" placeholder="Сумма V-Bucks" style="margin-bottom:6px;"> <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"> <button class="btn-fn btn-cyan" onclick="adminGiveVb()">ВЫДАТЬ V-BUCKS</button> <button class="btn-fn btn-purple" onclick="adminGiveVip()">ВЫДАТЬ VIP 👑</button> </div> </div>);
+  if (!state.isAdmin) return;
+  const stRes = await api('admin_stats');
+  const stats = stRes.stats || { totalStars: 0, usersCount: 0 };
+
+  openUniModal(`
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div class="fn-font" style="color:var(--red);">👑 АДМИН-ПАНЕЛЬ (ID: ${ADMIN_ID})</div>
+      <button onclick="closeModal('uniModal')" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
+    </div>
+    <div class="card" style="display:grid; grid-template-columns:1fr 1fr; text-align:center;">
+      <div><div style="font-size:10px; color:var(--muted);">ВСЕГО ИГРОКОВ</div><div class="fn-font" style="font-size:18px; color:var(--cyan);">${stats.usersCount}</div></div>
+      <div><div style="font-size:10px; color:var(--muted);">ЗАРАБОТАНО STARS</div><div class="fn-font" style="font-size:18px; color:var(--yellow);">${stats.totalStars} ⭐</div></div>
+    </div>
+    <div class="card">
+      <div class="fn-font" style="font-size:12px; margin-bottom:6px;">🎟 СОЗДАТЬ ПРОМОКОД</div>
+      <input id="admPromoCode" class="input-fn" placeholder="Код (например: FORTNITE)" style="margin-bottom:6px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+        <input id="admPromoVal" class="input-fn" type="number" placeholder="Награда V-Bucks">
+        <input id="admPromoLim" class="input-fn" type="number" placeholder="Кол-во активаций">
+      </div>
+      <button class="btn-fn" style="width:100%;" onclick="adminCreatePromo()">СОЗДАТЬ ПРОМОКОД</button>
+    </div>
+    <div class="card">
+      <div class="fn-font" style="font-size:12px; margin-bottom:6px;">💰 ВЫДАТЬ V-BUCKS / VIP ИГРОКУ</div>
+      <input id="admTargetId" class="input-fn" type="number" placeholder="Telegram ID игрока" style="margin-bottom:6px;">
+      <input id="admVbAmount" class="input-fn" type="number" placeholder="Сумма V-Bucks" style="margin-bottom:6px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button class="btn-fn btn-cyan" onclick="adminGiveVb()">ВЫДАТЬ V-BUCKS</button>
+        <button class="btn-fn btn-purple" onclick="adminGiveVip()">ВЫДАТЬ VIP 👑</button>
+      </div>
+    </div>
+  `);
 }
+
 async function adminCreatePromo() {
-const code = document.getElementById('admPromoCode').value;
-const reward = document.getElementById('admPromoVal').value;
-const limit = document.getElementById('admPromoLim').value;
-const res = await api('admin_create_promo', { code, reward, limit });
-alert(res.ok ? Промокод ${code.toUpperCase()} создан! : res.error);
+  const code = document.getElementById('admPromoCode').value;
+  const reward = document.getElementById('admPromoVal').value;
+  const limit = document.getElementById('admPromoLim').value;
+  const res = await api('admin_create_promo', { code, reward, limit });
+  alert(res.ok ? `Промокод ${code.toUpperCase()} создан!` : res.error);
 }
+
 async function adminGiveVb() {
-const targetId = document.getElementById('admTargetId').value;
-const amount = document.getElementById('admVbAmount').value;
-const res = await api('admin_give_vbucks', { targetId, amount });
-alert(res.ok ? 'V-Bucks успешно начислены!' : res.error);
+  const targetId = document.getElementById('admTargetId').value;
+  const amount = document.getElementById('admVbAmount').value;
+  const res = await api('admin_give_vbucks', { targetId, amount });
+  alert(res.ok ? 'V-Bucks успешно начислены!' : res.error);
 }
+
 async function adminGiveVip() {
-const targetId = document.getElementById('admTargetId').value;
-const res = await api('admin_give_vip', { targetId });
-alert(res.ok ? 'VIP-статус выдан!' : res.error);
+  const targetId = document.getElementById('admTargetId').value;
+  const res = await api('admin_give_vip', { targetId });
+  alert(res.ok ? 'VIP-статус выдан!' : res.error);
 }
+
 // ================= НАВИГАЦИЯ И МОДАЛКИ =================
 function switchTab(tab, btn) {
-playFx('click');
-document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-if (btn) btn.classList.add('active');
-document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-document.getElementById('tab-' + tab).classList.add('active');
-if (tab === 'market') renderMarket();
-if (tab === 'clans') renderClanTab();
-if (tab === 'profile') renderProfileTab();
+  playFx('click');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+
+  if (tab === 'market') renderMarket();
+  if (tab === 'clans') renderClanTab();
+  if (tab === 'profile') renderProfileTab();
 }
+
 function openUniModal(html) {
-document.getElementById('uniSheet').innerHTML = html;
-document.getElementById('uniModal').classList.add('open');
+  document.getElementById('uniSheet').innerHTML = html;
+  document.getElementById('uniModal').classList.add('open');
 }
+
 function closeModal(id) {
-document.getElementById(id).classList.remove('open');
+  document.getElementById(id).classList.remove('open');
 }
+
 window.addEventListener('DOMContentLoaded', initApp);
+setTimeout(() => {
+  const ldr = document.getElementById('loader');
+  if (ldr && ldr.style.display !== 'none') ldr.style.display = 'none';
+}, 2500);
+</script>
+</body>
+</html>
