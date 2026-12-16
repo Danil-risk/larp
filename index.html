@@ -924,187 +924,271 @@ openCaseModal('c_ex7');
 }
 // ================= 2. АРЕНА (АПГРЕЙД, КОНТРАКТЫ, БАТТЛЫ, КОЛЕСО, МИНЫ, АВТОБУС) =================
 function setArenaMode(mode, btn) {
-playFx('click');
-document.querySelectorAll('#arenaTabs .pill-tab').forEach(b => b.classList.remove('active'));
-btn.classList.add('active');
-document.querySelectorAll('.arena-box').forEach(b => b.style.display = 'none');
-document.getElementById('arena-' + mode).style.display = 'block';
-if (mode === 'battles') renderBattles();
+  playFx('click');
+  document.querySelectorAll('#arenaTabs .pill-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.arena-box').forEach(b => b.style.display = 'none');
+  document.getElementById('arena-' + mode).style.display = 'block';
+  if (mode === 'battles') renderBattles();
 }
+
 function pickUpgradeSource() {
-const inv = (state.user.inv || []).filter(i => !i.isStar);
-if (!inv.length) return alert('В шкафчике нет обычных скинов для апгрейда!');
-openUniModal(<div class="fn-font" style="margin-bottom:10px;">ВЫБЕРИ СВОЙ СКИН</div> <div class="grid-3">${inv.map(i =>
+  const inv = (state.user.inv ||).filter(i => !i.isStar);
+  if (!inv.length) return alert('В шкафчике нет обычных скинов для апгрейда!');
+  const wrap = document.createElement('div');
+  const title = document.createElement('div');
+  title.className = 'fn-font';
+  title.style.marginBottom = '10px';
+  title.textContent = 'ВЫБЕРИ СВОЙ СКИН';
+  wrap.appendChild(title);
 
-${i.icon}
-${i.name}
-${i.price.toLocaleString()} V
-).join('')} </div> );
+  const grid = document.createElement('div');
+  grid.className = 'grid-3';
+  inv.forEach(i => {
+    const card = document.createElement('div');
+    card.className = 'card rar-' + i.rarity;
+    card.style.cssText = 'margin:0; text-align:center; cursor:pointer;';
+    card.textContent = i.icon + ' ' + i.name + ' (' + i.price.toLocaleString() + ' V)';
+    card.onclick = () => setUpgSrc(i.uid);
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  const sheet = document.getElementById('uniSheet');
+  sheet.innerHTML = '';
+  sheet.appendChild(wrap);
+  document.getElementById('uniModal').classList.add('open');
 }
+
 function setUpgSrc(uid) {
-state.upgSrc = state.user.inv.find(i => i.uid === uid);
-document.getElementById('upgSrcBox').innerHTML = ${state.upgSrc.icon} ${state.upgSrc.name}<br><span style="color:var(--yellow);">${state.upgSrc.price.toLocaleString()} V</span>;
-closeModal('uniModal');
-calcUpgradeChance();
+  state.upgSrc = state.user.inv.find(i => i.uid === uid);
+  document.getElementById('upgSrcBox').textContent = state.upgSrc.icon + ' ' + state.upgSrc.name + ' (' + state.upgSrc.price.toLocaleString() + ' V)';
+  closeModal('uniModal');
+  calcUpgradeChance();
 }
+
 function pickUpgradeTarget() {
-if (!state.upgSrc) return alert('Сначала выбери свой скин слева!');
-const targets = ALL_ITEMS_FLAT.filter(i => !i.isStar && i.price > state.upgSrc.price * 1.15).sort((a, b) => a.price - b.price).slice(0, 30);
-openUniModal(<div class="fn-font" style="margin-bottom:10px;">ВЫБЕРИ ЖЕЛАЕМЫЙ СКИН</div> <div class="grid-3">${targets.map(i =>
+  if (!state.upgSrc) return alert('Сначала выбери свой скин слева!');
+  const targets = ALL_ITEMS_FLAT.filter(i => !i.isStar && i.price > state.upgSrc.price * 1.15).sort((a, b) => a.price - b.price).slice(0, 30);
+  const wrap = document.createElement('div');
+  const title = document.createElement('div');
+  title.className = 'fn-font';
+  title.style.marginBottom = '10px';
+  title.textContent = 'ВЫБЕРИ ЖЕЛАЕМЫЙ СКИН';
+  wrap.appendChild(title);
 
-${i.icon}
-${i.name}
-${i.price.toLocaleString()} V
-).join('')} </div> );
+  const grid = document.createElement('div');
+  grid.className = 'grid-3';
+  targets.forEach(i => {
+    const card = document.createElement('div');
+    card.className = 'card rar-' + i.rarity;
+    card.style.cssText = 'margin:0; text-align:center; cursor:pointer;';
+    card.textContent = i.icon + ' ' + i.name + ' (' + i.price.toLocaleString() + ' V)';
+    card.onclick = () => setUpgTgt(i.itemId);
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  const sheet = document.getElementById('uniSheet');
+  sheet.innerHTML = '';
+  sheet.appendChild(wrap);
+  document.getElementById('uniModal').classList.add('open');
 }
+
 function setUpgTgt(itemId) {
-state.upgTgt = ALL_ITEMS_FLAT.find(i => i.itemId === itemId);
-document.getElementById('upgTgtBox').innerHTML = ${state.upgTgt.icon} ${state.upgTgt.name}<br><span style="color:var(--cyan);">${state.upgTgt.price.toLocaleString()} V</span>;
-closeModal('uniModal');
-calcUpgradeChance();
+  state.upgTgt = ALL_ITEMS_FLAT.find(i => i.itemId === itemId);
+  document.getElementById('upgTgtBox').textContent = state.upgTgt.icon + ' ' + state.upgTgt.name + ' (' + state.upgTgt.price.toLocaleString() + ' V)';
+  closeModal('uniModal');
+  calcUpgradeChance();
 }
-function calcUpgradeChance() {
-if (!state.upgSrc || !state.upgTgt) return 0;
-let ch = Math.round((state.upgSrc.price / state.upgTgt.price) * 90);
-ch = Math.max(5, Math.min(80, ch));
-document.getElementById('upgChanceText').textContent = ch + '%';
-return ch;
-}
-async function runUpgrade() {
-if (!state.upgSrc || !state.upgTgt) return alert('Выбери оба скина!');
-const chance = calcUpgradeChance();
-const idx = state.user.inv.findIndex(i => i.uid === state.upgSrc.uid);
-if (idx < 0) return alert('Скин не найден');
-state.user.inv.splice(idx, 1);
-state.user.showcase = (state.user.showcase || []).filter(id => id !== state.upgSrc.uid);
-const win = (Math.random() * 100) < chance;
-if (win) {
-playFx('win');
-const newItem = { ...state.upgTgt, uid: 'upg_' + Date.now() };
-state.user.inv.push(newItem);
-if (!state.user.album.includes(newItem.itemId)) state.user.album.push(newItem.itemId);
-alert(🎉 УСПЕХ (${chance}%)! Ты получил: ${newItem.name});
-} else {
-playFx('boom');
-alert(💥 НЕУДАЧА (${chance}%)! Твой скин сгорел.);
-}
-state.upgSrc = null; state.upgTgt = null;
-document.getElementById('upgSrcBox').textContent = 'Выбрать из шкафчика';
-document.getElementById('upgTgtBox').textContent = 'Выбрать цель';
-document.getElementById('upgChanceText').textContent = '0%';
-await api('sync', { patch: { inv: state.user.inv, showcase: state.user.showcase, album: state.user.album } });
-}
-// Контракты 5 в 1 (шанс 30% + 25 000 V-Bucks)
-function renderContractSlots() {
-const el = document.getElementById('contractSlots');
-let html = '';
-for (let i = 0; i < 5; i++) {
-const it = state.contractSelected[i];
-html += <div class="card" style="margin:0; text-align:center; padding:8px; cursor:pointer;" onclick="pickContractItem(${i})"> ${it ? ${it.icon}${it.name}:+Слот ${i + 1}} </div>;
-}
-el.innerHTML = html;
-}
-function pickContractItem(slotIdx) {
-const usedUids = state.contractSelected.map(x => x?.uid);
-const firstRar = state.contractSelected.find(Boolean)?.rarity;
-const avail = (state.user.inv || []).filter(i => !i.isStar && !usedUids.includes(i.uid) && (!firstRar || i.rarity === firstRar));
-if (!avail.length) return alert('Нет подходящих скинов одной редкости!');
-openUniModal(<div class="fn-font" style="margin-bottom:10px;">ВЫБЕРИ СКИН ДЛЯ КОНТРАКТА</div> <div class="grid-3">${avail.map(i =>
 
-${i.icon}
-${i.name}
-).join('')} </div> );
+function calcUpgradeChance() {
+  if (!state.upgSrc || !state.upgTgt) return 0;
+  let ch = Math.round((state.upgSrc.price / state.upgTgt.price) * 90);
+  ch = Math.max(5, Math.min(80, ch));
+  document.getElementById('upgChanceText').textContent = ch + '%';
+  return ch;
 }
+
+async function runUpgrade() {
+  if (!state.upgSrc || !state.upgTgt) return alert('Выбери оба скина!');
+  const chance = calcUpgradeChance();
+  const idx = state.user.inv.findIndex(i => i.uid === state.upgSrc.uid);
+  if (idx < 0) return alert('Скин не найден');
+
+  state.user.inv.splice(idx, 1);
+  state.user.showcase = (state.user.showcase ||).filter(id => id !== state.upgSrc.uid);
+  const win = (Math.random() * 100) < chance;
+
+  if (win) {
+    playFx('win');
+    const newItem = Object.assign({}, state.upgTgt, { uid: 'upg_' + Date.now() });
+    state.user.inv.push(newItem);
+    if (!state.user.album.includes(newItem.itemId)) state.user.album.push(newItem.itemId);
+    alert('УСПЕХ (' + chance + '%)! Ты получил: ' + newItem.name);
+  } else {
+    playFx('boom');
+    alert('НЕУДАЧА (' + chance + '%)! Твой скин сгорел.');
+  }
+  state.upgSrc = null; state.upgTgt = null;
+  document.getElementById('upgSrcBox').textContent = 'Выбрать из шкафчика';
+  document.getElementById('upgTgtBox').textContent = 'Выбрать цель';
+  document.getElementById('upgChanceText').textContent = '0%';
+  await api('sync', { patch: { inv: state.user.inv, showcase: state.user.showcase, album: state.user.album } });
+}
+
+function renderContractSlots() {
+  const el = document.getElementById('contractSlots');
+  el.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const it = state.contractSelected[i];
+    const slot = document.createElement('div');
+    slot.className = 'card';
+    slot.style.cssText = 'margin:0; text-align:center; padding:8px; cursor:pointer; font-size:10px;';
+    slot.textContent = it ? (it.icon + ' ' + it.name) : ('+ Слот ' + (i + 1));
+    slot.onclick = () => pickContractItem(i);
+    el.appendChild(slot);
+  }
+}
+
+function pickContractItem(slotIdx) {
+  const usedUids = state.contractSelected.map(x => x && x.uid);
+  const firstIt = state.contractSelected.find(Boolean);
+  const firstRar = firstIt ? firstIt.rarity : null;
+  const avail = (state.user.inv ||).filter(i => !i.isStar && !usedUids.includes(i.uid) && (!firstRar || i.rarity === firstRar));
+  if (!avail.length) return alert('Нет подходящих скинов одной редкости!');
+
+  const wrap = document.createElement('div');
+  const title = document.createElement('div');
+  title.className = 'fn-font';
+  title.style.marginBottom = '10px';
+  title.textContent = 'ВЫБЕРИ СКИН ДЛЯ КОНТРАКТА';
+  wrap.appendChild(title);
+
+  const grid = document.createElement('div');
+  grid.className = 'grid-3';
+  avail.forEach(i => {
+    const card = document.createElement('div');
+    card.className = 'card rar-' + i.rarity;
+    card.style.cssText = 'margin:0; text-align:center; cursor:pointer; font-size:10px;';
+    card.textContent = i.icon + ' ' + i.name;
+    card.onclick = () => setContractSlot(slotIdx, i.uid);
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  const sheet = document.getElementById('uniSheet');
+  sheet.innerHTML = '';
+  sheet.appendChild(wrap);
+  document.getElementById('uniModal').classList.add('open');
+}
+
 function setContractSlot(slotIdx, uid) {
-state.contractSelected[slotIdx] = state.user.inv.find(i => i.uid === uid);
-closeModal('uniModal');
-renderContractSlots();
+  state.contractSelected[slotIdx] = state.user.inv.find(i => i.uid === uid);
+  closeModal('uniModal');
+  renderContractSlots();
 }
+
 async function runContract() {
-const items = state.contractSelected.filter(Boolean);
-if (items.length < 5) return alert('Заполни все 5 слотов скинами одной редкости!');
-if (state.user.vbucks < 25000) return alert('Нужно 25 000 V-Bucks для подписания контракта!');
-state.user.vbucks -= 25000;
-const uids = items.map(x => x.uid);
-state.user.inv = state.user.inv.filter(i => !uids.includes(i.uid));
-const avgPrice = items.reduce((s, i) => s + i.price, 0) / 5;
-if (Math.random() < 0.30) {
-playFx('win');
-const pool = ALL_ITEMS_FLAT.filter(i => !i.isStar && i.price >= avgPrice * 2);
-const reward = pool[Math.floor(Math.random() * pool.length)] || ALL_ITEMS_FLAT[0];
-state.user.inv.push({ ...reward, uid: 'cnt_' + Date.now() });
-alert(🎉 КОНТРАКТ СРАБОТАЛ (30%)! Выпал: ${reward.name});
-} else {
-playFx('boom');
-const basic = ALL_ITEMS_FLAT[0];
-state.user.inv.push({ ...basic, uid: 'cnt_f_' + Date.now() });
-alert(📜 Контракт не удался (70%). Утешительный приз: ${basic.name});
+  const items = state.contractSelected.filter(Boolean);
+  if (items.length < 5) return alert('Заполни все 5 слотов скинами одной редкости!');
+  if (state.user.vbucks < 25000) return alert('Нужно 25 000 V-Bucks!');
+
+  state.user.vbucks -= 25000;
+  const uids = items.map(x => x.uid);
+  state.user.inv = state.user.inv.filter(i => !uids.includes(i.uid));
+  const avgPrice = items.reduce((s, i) => s + i.price, 0) / 5;
+
+  if (Math.random() < 0.30) {
+    playFx('win');
+    const pool = ALL_ITEMS_FLAT.filter(i => !i.isStar && i.price >= avgPrice * 2);
+    const reward = pool[Math.floor(Math.random() * pool.length)] || ALL_ITEMS_FLAT;
+    state.user.inv.push(Object.assign({}, reward, { uid: 'cnt_' + Date.now() }));
+    alert('КОНТРАКТ СРАБОТАЛ (30%)! Выпал: ' + reward.name);
+  } else {
+    playFx('boom');
+    const basic = ALL_ITEMS_FLAT;
+    state.user.inv.push(Object.assign({}, basic, { uid: 'cnt_f_' + Date.now() }));
+    alert('Контракт не удался (70%). Утешительный приз: ' + basic.name);
+  }
+  state.contractSelected =;
+  renderContractSlots();
+  updateHeader();
+  await api('sync', { patch: { vbucks: state.user.vbucks, inv: state.user.inv } });
 }
-state.contractSelected = [];
-renderContractSlots();
-updateHeader();
-await api('sync', { patch: { vbucks: state.user.vbucks, inv: state.user.inv } });
-}
-// Кейс-баттлы
+
 function renderBattles() {
-const el = document.getElementById('battlesList');
-if (!state.battles.length) {
-el.innerHTML = <div style="font-size:12px; color:var(--muted); text-align:center; padding:12px;">Нет активных комнат — создай первую дуэль!</div>;
-return;
+  const el = document.getElementById('battlesList');
+  if (!state.battles || !state.battles.length) {
+    el.textContent = 'Нет активных комнат — создай первую дуэль!';
+    return;
+  }
+  el.innerHTML = '';
+  state.battles.forEach(b => {
+    const row = document.createElement('div');
+    row.className = 'card';
+    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;';
+    row.textContent = 'Дуэль ' + b.mode + ' • Вход: ' + b.cost.toLocaleString() + ' V ';
+    const btn = document.createElement('button');
+    btn.className = 'btn-fn';
+    btn.style.cssText = 'padding:6px 10px; font-size:11px;';
+    btn.textContent = 'В БОЙ';
+    btn.onclick = () => playQuickDuel(b.cost);
+    row.appendChild(btn);
+    el.appendChild(row);
+  });
 }
-el.innerHTML = state.battles.map(b => <div class="card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"> <div> <div style="font-weight:800; font-size:13px;">⚔️ Дуэль ${b.mode} • ${b.players[0]?.name}</div> <div style="font-size:11px; color:var(--yellow);">Вход: ${b.cost.toLocaleString()} V • Игроков: ${b.players.length}/${b.maxPlayers}</div> </div> <button class="btn-fn" style="padding:6px 10px; font-size:11px;" onclick="playQuickDuel(${b.cost})">В БОЙ</button> </div>).join('');
-}
+
 async function createBattleQuick() {
-const cost = 2500;
-if (state.user.vbucks < cost) return alert('Нужно 2 500 V-Bucks для создания комнаты!');
-const res = await api('battle_create', { caseIds: ['c_s4'], totalCost: cost, mode: '1v1' });
-if (res.ok) {
-state.user = res.user; state.battles = res.battles;
-updateHeader(); renderBattles();
+  const cost = 2500;
+  if (state.user.vbucks < cost) return alert('Нужно 2 500 V-Bucks!');
+  const res = await api('battle_create', { caseIds: ['c_s4'], totalCost: cost, mode: '1v1' });
+  if (res.ok) { state.user = res.user; state.battles = res.battles; updateHeader(); renderBattles(); }
+  else { playQuickDuel(cost); }
 }
-}
+
 async function playQuickDuel(cost) {
-if (state.user.vbucks < cost) return alert('Недостаточно V-Bucks!');
-state.user.vbucks -= cost;
-const c = ALL_CASES.find(x => x.price === cost) || ALL_CASES[4];
-const myDrop = pickWeightedItem(c.items);
-const botDrop = pickWeightedItem(c.items);
-if (myDrop.price >= botDrop.price) {
-playFx('win');
-state.user.inv.push({ ...myDrop, uid: 'btl1_' + Date.now() }, { ...botDrop, uid: 'btl2_' + Date.now() });
-alert(🏆 ПОБЕДА В БАТТЛЕ!\nТвой дроп: ${myDrop.name} (${myDrop.price} V)\nСоперник: ${botDrop.name} (${botDrop.price} V)\nТы забрал оба скина!);
-} else {
-playFx('boom');
-alert(💀 ПОРАЖЕНИЕ!\nТвой дроп: ${myDrop.name} (${myDrop.price} V)\nСоперник: ${botDrop.name} (${botDrop.price} V));
+  if (state.user.vbucks < cost) return alert('Недостаточно V-Bucks!');
+  state.user.vbucks -= cost;
+  const c = ALL_CASES.find(x => x.price === cost) || ALL_CASES;
+  const myDrop = pickWeightedItem(c.items);
+  const botDrop = pickWeightedItem(c.items);
+  if (myDrop.price >= botDrop.price) {
+    playFx('win');
+    state.user.inv.push(Object.assign({}, myDrop, { uid: 'btl1_' + Date.now() }), Object.assign({}, botDrop, { uid: 'btl2_' + Date.now() }));
+    alert('ПОБЕДА В БАТТЛЕ!\nТвой дроп: ' + myDrop.name + '\nСоперник: ' + botDrop.name);
+  } else {
+    playFx('boom');
+    alert('ПОРАЖЕНИЕ!\nТвой дроп: ' + myDrop.name + '\nСоперник: ' + botDrop.name);
+  }
+  updateHeader();
+  await api('sync', { patch: { vbucks: state.user.vbucks, inv: state.user.inv } });
 }
-updateHeader();
-await api('sync', { patch: { vbucks: state.user.vbucks, inv: state.user.inv } });
-}
-// Ежедневное колесо фортуны
+
 async function spinWheel() {
-const u = state.user;
-if ((Date.now() - (u.lastWheel || 0)) < 86400000) return alert('Колесо доступно раз в 24 часа!');
-u.lastWheel = Date.now();
+  const u = state.user;
+  if ((Date.now() - (u.lastWheel || 0)) < 86400000) return alert('Колесо доступно раз в 24 часа!');
+  u.lastWheel = Date.now();
 const w = document.getElementById('wheelVisual');
-w.style.transform = rotate(${1080 + Math.floor(Math.random() * 360)}deg);
+w.style.transform = 'rotate(' + (1080 + Math.floor(Math.random() * 360)) + 'deg)';
 setTimeout(async () => {
 const prizes =;
 const winV = prizes[Math.floor(Math.random() * prizes.length)];
 u.vbucks += winV;
 playFx('win');
-alert(🎡 Колесо остановилось! Твой приз: +${winV.toLocaleString()} V-Bucks!);
+alert('Колесо остановилось! Приз: +' + winV.toLocaleString() + ' V-Bucks!');
 updateHeader();
 await api('sync', { patch: { vbucks: u.vbucks, lastWheel: u.lastWheel } });
 }, 2050);
 }
-// Минное поле 5x5
 function initMinesGrid() {
 const el = document.getElementById('minesGrid');
-let html = '';
+el.innerHTML = '';
 for (let i = 0; i < 25; i++) {
-html += <button id="mcell_${i}" onclick="clickMineCell(${i})" style="height:44px; border-radius:8px; border:1px solid var(--border); background:var(--card-solid); color:#fff; font-size:18px; cursor:pointer;">?</button>;
+const btn = document.createElement('button');
+btn.id = 'mcell_' + i;
+btn.style.cssText = 'height:44px; border-radius:8px; border:1px solid var(--border); background:var(--card-solid); color:#fff; font-size:18px; cursor:pointer;';
+btn.textContent = '?';
+btn.onclick = () => clickMineCell(i);
+el.appendChild(btn);
 }
-el.innerHTML = html;
 }
 async function toggleMines() {
 const bet = Math.floor(Number(document.getElementById('minesBet').value));
@@ -1116,7 +1200,6 @@ updateHeader();
 state.minesActive = true;
 state.minesStep = 0;
 state.minesGridData = Array(25).fill(0);
-// 5 бомб на поле
 let placed = 0;
 while (placed < 5) {
 const r = Math.floor(Math.random() * 25);
@@ -1127,7 +1210,6 @@ btn.textContent = 'ЗАБРАТЬ';
 btn.className = 'btn-fn btn-cyan';
 document.getElementById('minesMult').textContent = '1.00x';
 } else {
-// Забрать выигрыш
 const mult = +(1 + state.minesStep * 0.25).toFixed(2);
 const win = Math.floor(bet * mult);
 state.user.vbucks += win;
